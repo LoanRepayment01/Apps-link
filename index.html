@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secure Payment Gateway</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7fa;color:#333;font-family:Arial,Helvetica,sans-serif}
+.wrap{max-width:590px;margin:0 auto;background:#fff;min-height:100vh;padding:0 12px 30px}
+.topbar{height:48px;background:linear-gradient(100deg,#6b16a8,#7620ad);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 12px;margin:0 -12px 20px}
+.timer{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:600}
+.clock{font-size:20px}
+.lang{border:1px solid #fff;border-radius:18px;padding:4px 13px;font-size:14px}
+.amount{text-align:center;color:#552080;font-size:34px;font-weight:700;margin:8px 0 22px}
+.panel{border:1px solid #eee;border-radius:16px;margin:0 0 13px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.025)}
+.panel-title{background:#f2eafd;padding:14px 18px;font-size:18px;font-weight:600;color:#333}
+.panel-title .ico{margin-right:10px;color:#6820a5}
+.qr-area{height:230px;display:flex;align-items:center;justify-content:center;padding:18px}
+.qr-area img{width:180px;height:180px;image-rendering:pixelated}
+.apps{display:flex;gap:14px;padding:12px 18px 20px}
+.app{height:76px;flex:1;border:1px solid #d6d6d6;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:10px;color:#333;text-decoration:none;font-size:20px;background:#fff}
+.paytm-wordmark{font-weight:900;font-size:21px;letter-spacing:-1.3px;font-style:italic;white-space:nowrap}
+.paytm-wordmark .pay{color:#123d75} .paytm-wordmark .tm{color:#00a6d6}
+.phonepe-logo{width:54px;height:54px;border-radius:50%;background:#5f1aa5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:bold}
+.manual{padding:14px 18px 18px}
+.field-label{font-size:17px;color:#666;margin:0 0 8px}
+.upi-box{display:flex;align-items:center;border:1px solid #eee;border-radius:12px;box-shadow:0 1px 5px #eee;overflow:hidden}
+.upi-value{padding:17px 15px;flex:1;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copy{border:0;background:#6820a5;color:#fff;padding:15px 18px;font-size:15px;cursor:pointer;margin-right:5px;border-radius:7px}
+.hint{color:#bd965a;font-size:14px;margin:8px 0 0}
+.utr-panel{padding:14px 18px 18px}
+.utr-box{display:flex;align-items:center;border:1px solid #eee;border-radius:10px;padding:0 15px;height:68px;box-shadow:0 1px 4px #f1f1f1}
+.required{color:#b23b55;font-weight:bold;margin-right:24px}
+.utr-box input{border:0;outline:0;width:100%;font-size:17px;color:#333}
+.utr-box input::placeholder{color:#c6c6c6}
+.submit{width:100%;height:66px;margin-top:15px;border:0;border-radius:40px;background:linear-gradient(90deg,#7020aa,#7420ad);color:#fff;font-size:19px;cursor:pointer}
+.toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-15px);opacity:0;visibility:hidden;background:#169447;color:#fff;padding:18px 24px;border-radius:12px;font-size:18px;font-weight:700;box-shadow:0 8px 25px #0003;transition:.22s;z-index:20;width:max-content;max-width:92%;text-align:center}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.timer-float{position:fixed;right:12px;bottom:18px;background:#6820a5;color:white;border-radius:30px;padding:11px 16px;font-weight:700;font-size:15px;box-shadow:0 5px 18px #0003;z-index:8}
+.expired-mask{display:none;position:fixed;inset:0;background:#0006;z-index:15;align-items:center;justify-content:center;padding:20px}
+.expired-card{background:#fff;border-radius:16px;padding:25px;text-align:center;max-width:320px;box-shadow:0 8px 30px #0004}
+.expired-card h3{color:#6820a5;margin:0 0 8px}
+@media(max-width:380px){.app{font-size:17px}.upi-value{font-size:16px}.panel-title{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="topbar">
+  <div class="timer"><span class="clock">◷</span><span id="headerTimer">10 : 00</span></div>
+  <div class="lang">हिंदी</div>
+ </div>
+ <div class="amount">₹ 7,500.00</div>
+
+ <section class="panel">
+  <div class="panel-title"><span class="ico">▣</span>Scan QR Code to Pay</div>
+  <div class="qr-area"><img src="data:image/png;base64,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" alt="UPI QR code for INR 7500"></div>
+ </section>
+
+ <section class="panel">
+  <div class="panel-title"><span class="ico">▦</span>Pay via UPI App</div>
+  <div class="apps">
+   <a class="app" href="upi://pay?pa=shastrishridebashish-4@okaxis&pn=Payment&am=7500&cu=INR"><span class="paytm-wordmark"><span class="pay">pay</span><span class="tm">tm</span></span><span>Paytm</span></a>
+   <a class="app" href="upi://pay?pa=shastrishridebashish-4@okaxis&pn=Payment&am=7500&cu=INR"><span class="phonepe-logo">पे</span><span>PhonePe</span></a>
+  </div>
+ </section>
+
+ <section class="panel">
+  <div class="panel-title"><span class="ico">✎</span>Manual Transfer</div>
+  <div class="manual">
+   <div class="field-label">UPI ID</div>
+   <div class="upi-box"><div class="upi-value" id="upi">shastrishridebashish-4@okaxis</div><button class="copy" type="button" id="copyBtn">COPY</button></div>
+   <div class="hint">Get new UPI every time, do not save.</div>
+  </div>
+ </section>
+
+ <section class="panel utr-panel" id="utrPanel">
+  <div class="field-label">12-digit UTR</div>
+  <form id="utrForm">
+   <div class="utr-box"><span class="required">* UTR</span><input id="utr" type="text" inputmode="numeric" autocomplete="off" maxlength="12" minlength="12" pattern="[0-9]{12}" placeholder="Enter 12-digit UTR" required></div>
+   <div class="hint">Complete payment first, then enter UTR here.</div>
+   <button class="submit" type="submit">Submit UTR</button>
+  </form>
+ </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="timer-float" id="timerFloat">Time left: 10:00</div>
+<div class="expired-mask" id="expiredMask"><div class="expired-card"><h3>Payment Session Expired</h3><p>The 10-minute payment session has ended.</p></div></div>
+
+<script>
+(() => {
+ const duration = 10 * 60;
+ const endsAt = Date.now() + duration * 1000;
+ const header = document.getElementById('headerTimer');
+ const floating = document.getElementById('timerFloat');
+ const form = document.getElementById('utrForm');
+ const utrInput = document.getElementById('utr');
+ let toastTimeout;
+
+ function timeText(total) {
+   const mm = Math.floor(total / 60);
+   const ss = total % 60;
+   return String(mm).padStart(2,'0') + ' : ' + String(ss).padStart(2,'0');
+ }
+ function tick() {
+   const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+   header.textContent = timeText(left);
+   floating.textContent = 'Time left: ' + String(Math.floor(left/60)).padStart(2,'0') + ':' + String(left%60).padStart(2,'0');
+   if (left === 0) {
+     clearInterval(timer);
+     form.querySelector('button').disabled = true;
+     form.querySelector('button').style.opacity = '.55';
+     document.getElementById('expiredMask').style.display = 'flex';
+   }
+ }
+ function showToast(message) {
+   const el = document.getElementById('toast');
+   el.textContent = message;
+   el.classList.add('show');
+   clearTimeout(toastTimeout);
+   toastTimeout = setTimeout(() => el.classList.remove('show'), 3200);
+ }
+ tick();
+ const timer = setInterval(tick, 250);
+
+ document.getElementById('copyBtn').addEventListener('click', async () => {
+   const value = document.getElementById('upi').textContent.trim();
+   try {
+     if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+     else {
+       const ta = document.createElement('textarea');
+       ta.value = value; document.body.appendChild(ta); ta.select();
+       document.execCommand('copy'); ta.remove();
+     }
+     showToast('UPI ID Copied Successfully');
+   } catch (e) { showToast('Unable to copy UPI ID'); }
+ });
+
+ form.addEventListener('submit', (event) => {
+   event.preventDefault();
+   if (Date.now() >= endsAt) { showToast('Payment session expired'); return; }
+   const value = utrInput.value.trim();
+   if (!/^[0-9]{12}$/.test(value)) {
+     utrInput.setCustomValidity('Please enter a valid 12-digit UTR.');
+     utrInput.reportValidity();
+     return;
+   }
+   utrInput.setCustomValidity('');
+   showToast('UTR received. Payment verification is pending.');
+   form.reset();
+ });
+ utrInput.addEventListener('input', () => utrInput.setCustomValidity(''));
+})();
+</script>
+</body>
+</html>
